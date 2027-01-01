@@ -1,0 +1,20 @@
+name: Build IPA
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: PAR2 round-trip test
+        run: swiftc -O Sources/Par2.swift Sources/Par2Create.swift Tests/main.swift -o par2test && ./par2test
+      - run: brew install xcodegen
+      - run: bash scripts/build7z.sh
+      - run: xcodegen generate
+      - run: |
+          xcodebuild -project Unpacker.xcodeproj -target Unpacker -configuration Release \
+            -sdk iphoneos CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build" build
+          mkdir Payload
+          cp -R build/Release-iphoneos/Unpacker.app Payload/
+          zip -r Unpacker-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: Unpacker-ipa, path: Unpacker-unsigned.ipa}
