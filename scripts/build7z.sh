@@ -12,3 +12,13 @@ clang++ $FLAGS -O2 -DNDEBUG -D_REENTRANT -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOU
   -Dmain=sevenzip_main -c ../../UI/Console/MainAr.cpp -o "$OUT/MainAr.o"
 mkdir -p "$ROOT/lib"
 libtool -static -o "$ROOT/lib/lib7z.a" "$OUT"/*.o
+
+# RARLAB's UnRAR library for .rar extraction
+cd "$ROOT"
+V="${UNRAR_VERSION:-7.2.5}"
+curl -fL -o unrar.tgz "https://www.rarlab.com/rar/unrarsrc-$V.tar.gz" ||
+  curl -fL -o unrar.tgz "https://mirrors.mit.edu/macports/distfiles/unrar/unrarsrc-$V.tar.gz"
+tar xzf unrar.tgz
+# LINK=true skips the unused shared library
+make -C unrar lib CXX="clang++ $FLAGS" CXXFLAGS="-O2 -std=c++11 -fPIC -DRARDLL" LINK=true
+cp unrar/libunrar.a lib/

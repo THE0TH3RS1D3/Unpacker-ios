@@ -15,6 +15,20 @@ import UniformTypeIdentifiers
 // 7-Zip has global state, so the actor runs one job at a time.
 actor Engine {
     static let shared = Engine()
+    // Returns nil on success, otherwise the reason
+    func extract(_ archive: String, to out: String, password: String) -> String? {
+        guard archive.lowercased().hasSuffix(".rar") else {
+            let code = run(["x", "-y", "-bd", "-p\(password)", "-o\(out)", "--", archive])
+            return code == 0 ? nil : "7-Zip error \(code): password, missing part or damaged"
+        }
+        let wide = password.unicodeScalars.map { Int32($0.value) } + [0]
+        let code = run_unrar(archive, out + "/", wide)
+        let reasons: [Int32: String] = [11: "not enough memory (dictionary too large)", 12: "bad data or wrong password",
+            15: "cannot open a volume (missing part?)", 16: "cannot create a file (name too long?)",
+            19: "write error (storage full?)", 22: "password required", 24: "wrong password"]
+        return code == 0 ? nil : "UnRAR error \(code): \(reasons[code] ?? "extraction failed")"
+    }
+
     func run(_ args: [String]) -> Int32 {
         var argv: [UnsafeMutablePointer<CChar>?] = (["7zz"] + args).map { strdup($0) }
         defer { argv.forEach { free($0) } }

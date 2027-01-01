@@ -165,16 +165,16 @@ struct ExplorerView: View {
             status = "Extracting \(archive.lastPathComponent)…"
             let out = archive.deletingLastPathComponent().appendingPathComponent(
                 "\(archive.deletingPathExtension().lastPathComponent)-\(Int(Date().timeIntervalSince1970))-\(i)")
-            let code = await Engine.shared.run(["x", "-y", "-bd", "-p\(password)", "-o\(out.path)", "--", archive.path])
-            if code == 0 {
-                ok += 1
-            } else {
+            let problem = await Engine.shared.extract(archive.path, to: out.path, password: password)
+            if let problem {
                 try? fm.removeItem(at: out)
-                failed.append(archive.lastPathComponent)
+                failed.append("\(archive.lastPathComponent): \(problem)")
+            } else {
+                ok += 1
             }
         }
         selection = []
         status = archives.isEmpty ? "No archives in the selection."
-            : "Extracted \(ok)." + (failed.isEmpty ? "" : " Failed (password or missing part?): \(failed.joined(separator: ", "))")
+            : "Extracted \(ok)." + (failed.isEmpty ? "" : " Failed: \(failed.joined(separator: "; "))")
     }
 }
