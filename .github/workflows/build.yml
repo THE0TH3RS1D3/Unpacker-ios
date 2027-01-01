@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: PAR2 round-trip test
-        run: swiftc -O Sources/Par2.swift Sources/Par2Create.swift Tests/main.swift -o par2test && ./par2test
+        run: swiftc -O Sources/Par2.swift Sources/Par2Create.swift Sources/Torrent.swift Tests/main.swift -o par2test && ./par2test
       - run: brew install xcodegen
       - run: bash scripts/build7z.sh
       - run: xcodegen generate
