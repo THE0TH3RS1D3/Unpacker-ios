@@ -2,6 +2,7 @@ import SwiftUI
 import CryptoKit
 
 struct TorrentView: View {
+    var initial: URL?
     @State private var torrent: Torrent?
     @State private var roots: [URL] = []
     @State private var result: Torrent.Result?
@@ -18,7 +19,8 @@ struct TorrentView: View {
             List {
                 Section {
                     Button("Choose .torrent") { pick(0) }
-                    Button("Choose content (folder or files)") { pick(1) }
+                    Button("Choose folder with the files") { pick(1) }
+                    Button("Select files manually") { pick(2) }
                     ForEach(roots, id: \.self) { Text($0.lastPathComponent) }
                     Toggle("Log every piece hash", isOn: $detail)
                 }
@@ -53,6 +55,9 @@ struct TorrentView: View {
                 }
             }
             .navigationTitle("Torrent check")
+            .onAppear {
+                if let initial, torrent == nil { torrent = try? Torrent(data: Data(contentsOf: initial)) }
+            }
             .sheet(isPresented: $picking) {
                 PickSheet { urls in
                     job?.cancel(); result = nil; message = ""
@@ -101,6 +106,7 @@ struct TorrentView: View {
 }
 
 struct SHA1View: View {
+    var initial: URL?
     @State private var picking = false
     @State private var expected = ""
     @State private var hash = ""
@@ -118,9 +124,16 @@ struct SHA1View: View {
                 if !want.isEmpty && hash.count == 40 { Text(want == hash ? "MATCH" : "MISMATCH") }
             }
             .navigationTitle("SHA1")
+            .onAppear { if let initial, hash.isEmpty, !busy { compute(initial) } }
             .sheet(isPresented: $picking) {
                 PickSheet { urls in
-                    let url = urls[0]
+                    compute(urls[0])
+                }
+            }
+        }
+    }
+
+    func compute(_ url: URL) {
                 busy = true; hash = ""
                 Task {
                     hash = await Task.detached { () -> String in
@@ -136,8 +149,5 @@ struct SHA1View: View {
                     }.value
                     busy = false
                 }
-                }
-            }
-        }
     }
 }

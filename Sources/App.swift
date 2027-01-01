@@ -2,14 +2,8 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @main struct UnpackerApp: App {
-    var body: some Scene { WindowGroup {
-            TabView {
-                ExplorerView().tabItem { Label("Files", systemImage: "folder") }
-                ContentView().tabItem { Label("Archives", systemImage: "archivebox") }
-                TorrentView().tabItem { Label("Torrent", systemImage: "checkmark.shield") }
-                SHA1View().tabItem { Label("SHA1", systemImage: "number") }
-            }
-        } }
+    var body: some Scene { WindowGroup { RootView() }
+    }
 }
 
 // 7-Zip has global state, so the actor runs one job at a time.
@@ -27,6 +21,19 @@ actor Engine {
             15: "cannot open a volume (missing part?)", 16: "cannot create a file (name too long?)",
             19: "write error (storage full?)", 22: "password required", 24: "wrong password"]
         return code == 0 ? nil : "UnRAR error \(code): \(reasons[code] ?? "extraction failed")"
+    }
+
+    func needsPassword(_ path: String) -> Bool {
+        if path.lowercased().hasSuffix(".rar") { return unrar_encrypted(path) != 0 }
+        let log = FileManager.default.temporaryDirectory.appendingPathComponent("list.txt").path
+        fflush(stdout)
+        let saved = dup(1), file = creat(log, 0o600)
+        dup2(file, 1)
+        let code = run(["l", "-slt", "-p", "--", path])
+        fflush(stdout)
+        dup2(saved, 1); close(file); close(saved)
+        let text = (try? String(decoding: Data(contentsOf: URL(fileURLWithPath: log)), as: UTF8.self)) ?? ""
+        return code != 0 || text.contains("Encrypted = +")
     }
 
     func run(_ args: [String]) -> Int32 {

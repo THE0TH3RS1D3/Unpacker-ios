@@ -89,7 +89,7 @@ struct Torrent {
             let tail = f.parts.joined(separator: "/")
             if multi { candidates.append(root.appendingPathComponent(name + "/" + tail)) }
             candidates.append(root.appendingPathComponent(tail))
-            if !multi { candidates.append(root) }
+            if !multi || root.lastPathComponent == f.parts.last { candidates.append(root) }
         }
         return candidates.first {
             var dir: ObjCBool = false

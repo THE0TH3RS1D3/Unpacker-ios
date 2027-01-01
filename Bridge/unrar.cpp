@@ -35,3 +35,21 @@ extern "C" int run_unrar(const char *archive, const char *dest, const int *passw
     RARCloseArchive(h);
     return r == ERAR_END_ARCHIVE ? 0 : r;
 }
+
+extern "C" int unrar_encrypted(const char *archive) {
+    RAROpenArchiveDataEx open;
+    memset(&open, 0, sizeof(open));
+    open.ArcName = (char *)archive;
+    open.OpenMode = RAR_OM_LIST;
+    HANDLE h = RAROpenArchiveEx(&open);
+    if (!h) return open.OpenResult == ERAR_MISSING_PASSWORD || open.OpenResult == ERAR_BAD_PASSWORD;
+    RARHeaderDataEx header;
+    memset(&header, 0, sizeof(header));
+    int found = (open.Flags & ROADF_ENCHEADERS) != 0, r = 0;
+    while (!found && (r = RARReadHeaderEx(h, &header)) == ERAR_SUCCESS) {
+        found = (header.Flags & RHDF_ENCRYPTED) != 0;
+        if (RARProcessFile(h, RAR_SKIP, NULL, NULL)) break;
+    }
+    RARCloseArchive(h);
+    return found || r == ERAR_MISSING_PASSWORD;
+}

@@ -63,6 +63,7 @@ struct FolderList: View {
 struct Browser: View {
     @Binding var selection: Set<URL>
     var reload = 0
+    var gear = false
     @State private var importing = false
     @State private var imports = 0
     @State private var error = ""
@@ -70,7 +71,10 @@ struct Browser: View {
     var body: some View {
         NavigationStack {
             FolderList(folder: documents, selection: $selection, reload: reload + imports)
-                .toolbar { Button("Import") { importing = true } }
+                .toolbar {
+                    Button("Import") { importing = true }
+                    if gear { SettingsMenu() }
+                }
         }
         .sheet(isPresented: $importing) { CopyPicker(done: add) }
         if !error.isEmpty { Text(error).foregroundColor(.red) }
@@ -116,10 +120,11 @@ struct ExplorerView: View {
     @State private var status = ""
     @State private var busy = false
     @State private var reload = 0
+    @AppStorage("detect") private var detect = false
 
     var body: some View {
         VStack(spacing: 8) {
-            Browser(selection: $selection, reload: reload)
+            Browser(selection: $selection, reload: reload, gear: true)
             SecureField("Password (optional)", text: $password).textFieldStyle(.roundedBorder).padding(.horizontal)
             Button(busy ? "Extracting…" : "Extract selected") { Task { await extract() } }
                 .buttonStyle(.borderedProminent).disabled(selection.isEmpty || busy)
@@ -165,6 +170,10 @@ struct ExplorerView: View {
             status = "Extracting \(archive.lastPathComponent)…"
             let out = archive.deletingLastPathComponent().appendingPathComponent(
                 "\(archive.deletingPathExtension().lastPathComponent)-\(Int(Date().timeIntervalSince1970))-\(i)")
+            if detect, password.isEmpty, await Engine.shared.needsPassword(archive.path) {
+                failed.append("\(archive.lastPathComponent): enter the password")
+                continue
+            }
             let problem = await Engine.shared.extract(archive.path, to: out.path, password: password)
             if let problem {
                 try? fm.removeItem(at: out)
