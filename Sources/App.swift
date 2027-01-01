@@ -2,7 +2,13 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 @main struct UnpackerApp: App {
-    var body: some Scene { WindowGroup { ContentView() } }
+    var body: some Scene { WindowGroup {
+            TabView {
+                ContentView().tabItem { Label("Archives", systemImage: "archivebox") }
+                TorrentView().tabItem { Label("Torrent", systemImage: "checkmark.shield") }
+                SHA1View().tabItem { Label("SHA1", systemImage: "number") }
+            }
+        } }
 }
 
 // 7-Zip has global state, so the actor runs one job at a time.
@@ -91,7 +97,7 @@ struct ContentView: View {
 
     func verify(_ work: URL) async throws -> String {
         let fix = repair
-        return try await Task.detached {
+        return try await Task.detached { () throws -> String in
             let set = try Par2Set(folder: work)
             let st = try set.verify()
             if st.isComplete { return "All files are OK." }
