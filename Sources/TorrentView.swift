@@ -18,8 +18,7 @@ struct TorrentView: View {
             List {
                 Section {
                     Button("Choose .torrent") { pick(0) }
-                    Button("Choose content folder") { pick(1) }
-                    Button("Choose content file(s)") { pick(2) }
+                    Button("Choose content (folder or files)") { pick(1) }
                     ForEach(roots, id: \.self) { Text($0.lastPathComponent) }
                     Toggle("Log every piece hash", isOn: $detail)
                 }
@@ -54,15 +53,13 @@ struct TorrentView: View {
                 }
             }
             .navigationTitle("Torrent check")
-            .fileImporter(isPresented: $picking, allowedContentTypes: target == 1 ? [.folder] : [.item],
-                          allowsMultipleSelection: target == 2) { picked in
-                guard let urls = try? picked.get(), let first = urls.first else { return }
-                job?.cancel(); result = nil; message = ""
-                if target != 0 { roots = urls; return }
-                let scoped = first.startAccessingSecurityScopedResource()
-                defer { if scoped { first.stopAccessingSecurityScopedResource() } }
-                do { torrent = try Torrent(data: Data(contentsOf: first)) }
-                catch { torrent = nil; message = error.localizedDescription }
+            .sheet(isPresented: $picking) {
+                PickSheet { urls in
+                    job?.cancel(); result = nil; message = ""
+                    if target != 0 { roots = urls; return }
+                    do { torrent = try Torrent(data: Data(contentsOf: urls[0])) }
+                    catch { torrent = nil; message = error.localizedDescription }
+                }
             }
         }
     }
@@ -121,8 +118,9 @@ struct SHA1View: View {
                 if !want.isEmpty && hash.count == 40 { Text(want == hash ? "MATCH" : "MISMATCH") }
             }
             .navigationTitle("SHA1")
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.item]) { picked in
-                guard let url = try? picked.get() else { return }
+            .sheet(isPresented: $picking) {
+                PickSheet { urls in
+                    let url = urls[0]
                 busy = true; hash = ""
                 Task {
                     hash = await Task.detached { () -> String in
@@ -137,6 +135,7 @@ struct SHA1View: View {
                         return Torrent.hex(sha.finalize())
                     }.value
                     busy = false
+                }
                 }
             }
         }

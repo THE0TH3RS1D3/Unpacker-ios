@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 @main struct UnpackerApp: App {
     var body: some Scene { WindowGroup {
             TabView {
+                ExplorerView().tabItem { Label("Files", systemImage: "folder") }
                 ContentView().tabItem { Label("Archives", systemImage: "archivebox") }
                 TorrentView().tabItem { Label("Torrent", systemImage: "checkmark.shield") }
                 SHA1View().tabItem { Label("SHA1", systemImage: "number") }
@@ -23,7 +24,7 @@ actor Engine {
 
 struct ContentView: View {
     @State private var files: [URL] = []
-    @State private var mode = 0  // 0 extract, 1 create, 2 PAR2
+    @State private var mode = 1  // 0 extract, 1 create, 2 PAR2
     private var creating: Bool { mode == 1 }
     @State private var parity = false
     @State private var percent = 10
@@ -40,7 +41,6 @@ struct ContentView: View {
         NavigationStack {
             Form {
                 Picker("Mode", selection: $mode) {
-                    Text("Extract").tag(0)
                     Text("Create").tag(1)
                     Text("PAR2").tag(2)
                 }.pickerStyle(.segmented)
@@ -76,10 +76,8 @@ struct ContentView: View {
             .navigationTitle("Unpacker")
             .disabled(busy)
             .onChange(of: mode) { _ in files = []; status = "" }
-            .fileImporter(isPresented: $picking, allowedContentTypes: [.item, .folder],
-                          allowsMultipleSelection: true) { result in
-                files = (try? result.get()) ?? []
-                status = ""
+            .sheet(isPresented: $picking) {
+                PickSheet { urls in files = urls; status = "" }
             }
         }
     }
