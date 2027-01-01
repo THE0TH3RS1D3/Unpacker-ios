@@ -23,10 +23,15 @@ func unused(_ folder: URL, _ name: String) -> URL {
 struct SettingsMenu: View {
     @AppStorage("modern") private var modern = false
     @AppStorage("detect") private var detect = false
+    @AppStorage("rar7z") private var rar7z = false
     var body: some View {
         Menu {
             Toggle("Explorer style UI", isOn: $modern)
             Toggle("Detect password before extracting", isOn: $detect)
+            Picker("RAR extractor", selection: $rar7z) {
+                Text("UnRAR").tag(false)
+                Text("7-Zip").tag(true)
+            }.pickerStyle(.menu)
         } label: { Image(systemName: "gearshape") }
     }
 }

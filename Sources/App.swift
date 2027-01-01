@@ -11,7 +11,7 @@ actor Engine {
     static let shared = Engine()
     // Returns nil on success, otherwise the reason
     func extract(_ archive: String, to out: String, password: String) -> String? {
-        guard archive.lowercased().hasSuffix(".rar") else {
+        guard archive.lowercased().hasSuffix(".rar"), !UserDefaults.standard.bool(forKey: "rar7z") else {
             let code = run(["x", "-y", "-bd", "-p\(password)", "-o\(out)", "--", archive])
             return code == 0 ? nil : "7-Zip error \(code): password, missing part or damaged"
         }

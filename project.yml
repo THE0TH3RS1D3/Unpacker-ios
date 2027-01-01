@@ -7,7 +7,7 @@ targets:
     sources: [Sources, Bridge]
     settings:
       SWIFT_OBJC_BRIDGING_HEADER: Bridge/Bridge.h
-      OTHER_LDFLAGS: "$(SRCROOT)/lib/lib7z.a $(SRCROOT)/lib/libunrar.a -lc++"
+      OTHER_LDFLAGS: "-force_load $(SRCROOT)/lib/lib7z.a $(SRCROOT)/lib/libunrar.a -lc++"
       HEADER_SEARCH_PATHS: "$(SRCROOT)/unrar"
       ARCHS: arm64
     info:
