@@ -1,0 +1,18 @@
+name: Unpacker
+options: {bundleIdPrefix: com.example, deploymentTarget: {iOS: "16.0"}}
+targets:
+  Unpacker:
+    type: application
+    platform: iOS
+    sources: [Sources, Bridge]
+    settings:
+      SWIFT_OBJC_BRIDGING_HEADER: Bridge/Bridge.h
+      OTHER_LDFLAGS: "$(SRCROOT)/lib/lib7z.a -lc++"
+      ARCHS: arm64
+    info:
+      path: Info.plist
+      properties:
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        CFBundleDisplayName: Unpacker
